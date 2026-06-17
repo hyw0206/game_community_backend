@@ -1,0 +1,129 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+    provider = "prisma-client"
+    output   = "../src/generated/prisma"
+}
+
+datasource db {
+    provider     = "mysql"
+    relationMode = "prisma"
+}
+
+enum COMMUNITYROLE {
+    MEMBER
+    ADMIN
+    OWNER
+}
+
+model User {
+    id           Int       @id @default(autoincrement())
+    emailId      String    @unique
+    passwordHash String
+    nickname     String    @unique
+    createdAt    DateTime  @default(now())
+    updatedAt    DateTime  @updatedAt
+    deletedAt    DateTime?
+
+    communityMembers CommunityMember[]
+    posts            Post[]
+    comments         Comment[]
+}
+
+model Community {
+    id          Int       @id @default(autoincrement())
+    name        String    @unique
+    path        String    @unique
+    description String?
+    createdAt   DateTime  @default(now())
+    updatedAt   DateTime  @updatedAt
+    deletedAt   DateTime?
+
+    communityMembers CommunityMember[]
+    categories       Category[]
+    inviteCodes      InviteCode[]
+}
+
+model CommunityMember {
+    id        Int           @id @default(autoincrement())
+    createdAt DateTime      @default(now())
+    updatedAt DateTime      @updatedAt
+    deletedAt DateTime?
+    role      COMMUNITYROLE @default(MEMBER)
+
+    userId      Int
+    user        User      @relation(fields: [userId], references: [id])
+    communityId Int
+    community   Community @relation(fields: [communityId], references: [id])
+
+    @@index([userId])
+    @@index([communityId])
+    @@unique([userId, communityId])
+}
+
+model Category {
+    id        Int       @id @default(autoincrement())
+    name      String
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @updatedAt
+    deletedAt DateTime?
+
+    communityId Int
+    community   Community @relation(fields: [communityId], references: [id])
+
+    posts Post[]
+
+    @@index([communityId])
+    @@unique([communityId, name])
+}
+
+model Post {
+    id        Int       @id @default(autoincrement())
+    title     String
+    content   String    @db.Text
+    views     Int       @default(0)
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @updatedAt
+    deletedAt DateTime?
+
+    comments Comment[]
+
+    userId     Int
+    user       User     @relation(fields: [userId], references: [id])
+    categoryId Int
+    category   Category @relation(fields: [categoryId], references: [id])
+
+    @@index([userId])
+    @@index([categoryId])
+}
+
+model Comment {
+    id        Int       @id @default(autoincrement())
+    content   String
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @updatedAt
+    deletedAt DateTime?
+
+    userId Int
+    user   User @relation(fields: [userId], references: [id])
+    postId Int
+    post   Post @relation(fields: [postId], references: [id])
+
+    @@index([userId])
+    @@index([postId])
+}
+
+model InviteCode {
+    id        Int      @id @default(autoincrement())
+    code      String   @unique
+    expiredAt DateTime
+    createdAt DateTime @default(now())
+
+    communityId Int
+    community   Community @relation(fields: [communityId], references: [id])
+
+    @@index([communityId])
+}
